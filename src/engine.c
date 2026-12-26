@@ -22,7 +22,7 @@
 #include"main.h"
 #include"engine.h"
 #include"SDL_plus.h"
-#include<SDL_mixer.h>
+#include "sdl3_mixer_compat.h"
 
 #include<stdlib.h>
 #include<string.h>
@@ -110,10 +110,10 @@ engine_init()
 
 		player[1].nf=2;
 
-		player[1].keys[0]=SDLK_a;
-		player[1].keys[1]=SDLK_d;
-		player[1].keys[2]=SDLK_w;
-		player[1].keys[3]=SDLK_s;
+		player[1].keys[0]=SDLK_A;
+		player[1].keys[1]=SDLK_D;
+		player[1].keys[2]=SDLK_W;
+		player[1].keys[3]=SDLK_S;
 		player[1].keys[4]=SDLK_LCTRL;
 
 		firstInit=1;

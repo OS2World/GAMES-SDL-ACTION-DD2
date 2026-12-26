@@ -19,8 +19,12 @@
 
 */
 #include<stdlib.h>
-#include"SDL.h"
-#include"SDL_mixer.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include<SDL3/SDL.h>
+#include "sdl3_mixer_compat.h"
 #include"menu.h"
 #include"engine.h"
 #include"cfg.h"
@@ -48,7 +52,7 @@ drawGetName(char *name, int place, int playern)
 	char buffer[64];
 
 	/* erase the screen */
-	SDL_FillRect(screen,NULL,SDL_MapRGB(screen->format,0,0,0));
+	SDL_FillSurfaceRect(screen,NULL,SDL_MapSurfaceRGB(screen,0,0,0));
 
 	writeCString(gfx, screen, 90, 40, "congratulations", 0);
 
@@ -102,54 +106,54 @@ getName(char *name, int place, int playern)
 	tick=SDL_GetTicks();
 	while(1) {
 		while(SDL_PollEvent(&mevent)) {
-			if (mevent.type==SDL_QUIT)
+			if (mevent.type==SDL_EVENT_QUIT)
 				return 0;
 
 			/* joystick control */
 			if(joy[playern-1] && player[playern-1].joy)
 			{
-				SDL_JoystickUpdate();
+				SDL_UpdateJoysticks();
 
-				i=SDL_JoystickGetAxis(joy[playern-1],1);
+				i=SDL_GetJoystickAxis(joy[playern-1],1);
 				if(i>4200)
 				{
-					mevent.type=SDL_KEYDOWN;
-					mevent.key.keysym.sym=SDLK_DOWN;
+					mevent.type=SDL_EVENT_KEY_DOWN;
+					mevent.key.key=SDLK_DOWN;
 				}
 				if(i<-4200)
 				{
-					mevent.type=SDL_KEYDOWN;
-					mevent.key.keysym.sym=SDLK_UP;
+					mevent.type=SDL_EVENT_KEY_DOWN;
+					mevent.key.key=SDLK_UP;
 				}
-				i=SDL_JoystickGetAxis(joy[playern-1],0);
+				i=SDL_GetJoystickAxis(joy[playern-1],0);
 				if(i>4200)
 				{
-					mevent.type=SDL_KEYDOWN;
-					mevent.key.keysym.sym=SDLK_RIGHT;
+					mevent.type=SDL_EVENT_KEY_DOWN;
+					mevent.key.key=SDLK_RIGHT;
 				}
 
-				if(SDL_JoystickGetButton(joy[playern-1], 0))
+				if(SDL_GetJoystickButton(joy[playern-1], 0))
 				{
-					mevent.type=SDL_KEYDOWN;
-					mevent.key.keysym.sym=SDLK_RETURN;
+					mevent.type=SDL_EVENT_KEY_DOWN;
+					mevent.key.key=SDLK_RETURN;
 				}
 
-				if(SDL_JoystickGetButton(joy[playern-1], 1))
+				if(SDL_GetJoystickButton(joy[playern-1], 1))
 				{
 					pos++;
-					mevent.type=SDL_KEYDOWN;
-					mevent.key.keysym.sym=SDLK_BACKSPACE;
+					mevent.type=SDL_EVENT_KEY_DOWN;
+					mevent.key.key=SDLK_BACKSPACE;
 				}
 			}
 
-			if(mevent.type==SDL_KEYDOWN) {
-				if(mevent.key.keysym.sym==SDLK_ESCAPE) {
+			if(mevent.type==SDL_EVENT_KEY_DOWN) {
+				if(mevent.key.key==SDLK_ESCAPE) {
 					if(!name[0])
 						strcpy(name,"nobody");
 					return 1;
 				}
 
-				if(mevent.key.keysym.sym==SDLK_DOWN)
+				if(mevent.key.key==SDLK_DOWN)
 				{
 					ckey--;
 
@@ -165,7 +169,7 @@ getName(char *name, int place, int playern)
 					continue;
 				}
 
-				if(mevent.key.keysym.sym==SDLK_UP)
+				if(mevent.key.key==SDLK_UP)
 				{
 					ckey++;
 
@@ -181,7 +185,7 @@ getName(char *name, int place, int playern)
 					continue;
 				}
 
-				if(mevent.key.keysym.sym==SDLK_RIGHT)
+				if(mevent.key.key==SDLK_RIGHT)
 				{
 					if(pos<8) {
 						name[pos]=ckey;
@@ -194,7 +198,7 @@ getName(char *name, int place, int playern)
 					}
 				}
 
-				if(mevent.key.keysym.sym==SDLK_RETURN)
+				if(mevent.key.key==SDLK_RETURN)
 					if(name[0]) {
 						/* pirutupiiii */
 						if(sound && efx[7])
@@ -202,7 +206,7 @@ getName(char *name, int place, int playern)
 						return 1;
 					}
 
-				if(mevent.key.keysym.sym==SDLK_BACKSPACE) {
+				if(mevent.key.key==SDLK_BACKSPACE) {
 						if(pos>0) {
 							pos--;
 							name[pos]=0;
@@ -212,12 +216,12 @@ getName(char *name, int place, int playern)
 				}
 
 				/* I don't know if this will work ever, in my system does */
-				if((mevent.key.keysym.sym>=SDLK_a &&
-					mevent.key.keysym.sym<=SDLK_z) ||
-					(mevent.key.keysym.sym>=SDLK_0 &&
-					mevent.key.keysym.sym<=SDLK_9)) {
+				if((mevent.key.key>=SDLK_A &&
+					mevent.key.key<=SDLK_Z) ||
+					(mevent.key.key>=SDLK_0 &&
+					mevent.key.key<=SDLK_9)) {
 						if(pos<8) {
-							name[pos]=SDLK2ascii(mevent.key.keysym.sym);
+							name[pos]=SDLK2ascii(mevent.key.key);
 							pos++;
 							name[pos]=0;
 							drawGetName(name,place,playern);
@@ -239,7 +243,7 @@ drawHiscores(int max)
 	SDL_Rect a,b;
 
 	/* erase the screen */
-	SDL_FillRect(screen,NULL,SDL_MapRGB(screen->format,0,0,0));
+	SDL_FillSurfaceRect(screen,NULL,SDL_MapSurfaceRGB(screen,0,0,0));
 
 	/* DD2 characters */
 	a.x=60;
@@ -280,9 +284,9 @@ hiscores()
 	tick=SDL_GetTicks();
 	while(1) {
 		while(SDL_PollEvent(&mevent)) {
-			if (mevent.type==SDL_QUIT)
+			if (mevent.type==SDL_EVENT_QUIT)
 				return 0;
-			if(mevent.type==SDL_KEYDOWN) {
+			if(mevent.type==SDL_EVENT_KEY_DOWN) {
 				return 1;
 			}
 		}
@@ -303,7 +307,7 @@ void
 drawConfigure(int option)
 {
 	/* erase the screen */
-	SDL_FillRect(screen,NULL,SDL_MapRGB(screen->format,0,0,0));
+	SDL_FillSurfaceRect(screen,NULL,SDL_MapSurfaceRGB(screen,0,0,0));
 
 	/* options */
 	writeCString(gfx, screen, 20, 20,  "player 1", 0);
@@ -351,13 +355,13 @@ configure()
 
 	while(1) {
 		while(SDL_PollEvent(&mevent)) {
-			if (mevent.type==SDL_QUIT)
+			if (mevent.type==SDL_EVENT_QUIT)
 				return 0;
 
 			/* Alt+Enter: toggle fullscreen */
-			if(mevent.type==SDL_KEYDOWN
-				&& mevent.key.keysym.sym==SDLK_RETURN
-				&& (mevent.key.keysym.mod & KMOD_ALT)) {
+			if(mevent.type==SDL_EVENT_KEY_DOWN
+				&& mevent.key.key==SDLK_RETURN
+				&& (mevent.key.mod & SDL_KMOD_ALT)) {
 				DD2_ToggleFullscreen();
 				conf.fullscreen = !conf.fullscreen;
 				drawConfigure(option);
@@ -365,60 +369,60 @@ configure()
 			}
 
 			/* Ctrl+X: exit immediately */
-			if(mevent.type==SDL_KEYDOWN
-				&& mevent.key.keysym.sym==SDLK_x
-				&& (mevent.key.keysym.mod & KMOD_CTRL)) {
+			if(mevent.type==SDL_EVENT_KEY_DOWN
+				&& mevent.key.key==SDLK_X
+				&& (mevent.key.mod & SDL_KMOD_CTRL)) {
 				exit(0);
 			}
 
 			/* joystick control for the menu */
 			if(joy[0])
 			{
-				SDL_JoystickUpdate();
+				SDL_UpdateJoysticks();
 
-				i=SDL_JoystickGetAxis(joy[0],1);
+				i=SDL_GetJoystickAxis(joy[0],1);
 				if(i>4200)
 				{
-					mevent.type=SDL_KEYDOWN;
-					mevent.key.keysym.sym=SDLK_DOWN;
+					mevent.type=SDL_EVENT_KEY_DOWN;
+					mevent.key.key=SDLK_DOWN;
 				}
 				if(i<-4200)
 				{
-					mevent.type=SDL_KEYDOWN;
-					mevent.key.keysym.sym=SDLK_UP;
+					mevent.type=SDL_EVENT_KEY_DOWN;
+					mevent.key.key=SDLK_UP;
 				}
 
-				if(SDL_JoystickGetButton(joy[0], 0))
+				if(SDL_GetJoystickButton(joy[0], 0))
 				{
-					mevent.type=SDL_KEYDOWN;
-					mevent.key.keysym.sym=SDLK_RETURN;
+					mevent.type=SDL_EVENT_KEY_DOWN;
+					mevent.key.key=SDLK_RETURN;
 				}
 
-				if(SDL_JoystickGetButton(joy[0], 1))
+				if(SDL_GetJoystickButton(joy[0], 1))
 				{
-					mevent.type=SDL_KEYDOWN;
-					mevent.key.keysym.sym=SDLK_ESCAPE;
+					mevent.type=SDL_EVENT_KEY_DOWN;
+					mevent.key.key=SDLK_ESCAPE;
 				}
 			}
 
-			if(mevent.type==SDL_KEYDOWN) {
-				if(mevent.key.keysym.sym==SDLK_ESCAPE)
+			if(mevent.type==SDL_EVENT_KEY_DOWN) {
+				if(mevent.key.key==SDLK_ESCAPE)
 					return 1;
-				if(mevent.key.keysym.sym==SDLK_DOWN ||
-					mevent.key.keysym.sym==SDLK_s) {
+				if(mevent.key.key==SDLK_DOWN ||
+					mevent.key.key==SDLK_S) {
 					option++;
 					if(option>4)
 						option=1;
 					drawConfigure(option);
 				}
-				if(mevent.key.keysym.sym==SDLK_UP ||
-					mevent.key.keysym.sym==SDLK_w) {
+				if(mevent.key.key==SDLK_UP ||
+					mevent.key.key==SDLK_W) {
 					option--;
 					if(option<1)
 						option=4;
 					drawConfigure(option);
 				}
-				if(mevent.key.keysym.sym==SDLK_RETURN) {
+				if(mevent.key.key==SDLK_RETURN) {
 					switch(option) {
 						default:
 						break;
@@ -499,7 +503,7 @@ drawMenu(int option)
 	SDL_Rect a,b;
 
 	/* erase the screen */
-	SDL_FillRect(screen,NULL,SDL_MapRGB(screen->format,0,0,0));
+	SDL_FillSurfaceRect(screen,NULL,SDL_MapSurfaceRGB(screen,0,0,0));
 
 	/* BETA */
 	a.x=77;
@@ -547,72 +551,72 @@ menu()
 
 	while(1) {
 		while(SDL_PollEvent(&mevent)) {
-			if (mevent.type==SDL_QUIT)
+			if (mevent.type==SDL_EVENT_QUIT)
 				return 0;
 
 			/* Alt+Enter: toggle fullscreen */
-			if(mevent.type==SDL_KEYDOWN
-				&& mevent.key.keysym.sym==SDLK_RETURN
-				&& (mevent.key.keysym.mod & KMOD_ALT)) {
+			if(mevent.type==SDL_EVENT_KEY_DOWN
+				&& mevent.key.key==SDLK_RETURN
+				&& (mevent.key.mod & SDL_KMOD_ALT)) {
 				DD2_ToggleFullscreen();
 				continue;
 			}
 
 			/* Ctrl+X: exit immediately */
-			if(mevent.type==SDL_KEYDOWN
-				&& mevent.key.keysym.sym==SDLK_x
-				&& (mevent.key.keysym.mod & KMOD_CTRL)) {
+			if(mevent.type==SDL_EVENT_KEY_DOWN
+				&& mevent.key.key==SDLK_X
+				&& (mevent.key.mod & SDL_KMOD_CTRL)) {
 				exit(0);
 			}
 
 			/* joystick control for the menu */
 			if(joy[0])
 			{
-				SDL_JoystickUpdate();
+				SDL_UpdateJoysticks();
 
-				i=SDL_JoystickGetAxis(joy[0],1);
+				i=SDL_GetJoystickAxis(joy[0],1);
 				if(i>4200)
 				{
-					mevent.type=SDL_KEYDOWN;
-					mevent.key.keysym.sym=SDLK_DOWN;
+					mevent.type=SDL_EVENT_KEY_DOWN;
+					mevent.key.key=SDLK_DOWN;
 				}
 				if(i<-4200)
 				{
-					mevent.type=SDL_KEYDOWN;
-					mevent.key.keysym.sym=SDLK_UP;
+					mevent.type=SDL_EVENT_KEY_DOWN;
+					mevent.key.key=SDLK_UP;
 				}
 
-				if(SDL_JoystickGetButton(joy[0], 0))
+				if(SDL_GetJoystickButton(joy[0], 0))
 				{
-					mevent.type=SDL_KEYDOWN;
-					mevent.key.keysym.sym=SDLK_RETURN;
+					mevent.type=SDL_EVENT_KEY_DOWN;
+					mevent.key.key=SDLK_RETURN;
 				}
 
-				if(SDL_JoystickGetButton(joy[0], 1))
+				if(SDL_GetJoystickButton(joy[0], 1))
 				{
-					mevent.type=SDL_KEYDOWN;
-					mevent.key.keysym.sym=SDLK_ESCAPE;
+					mevent.type=SDL_EVENT_KEY_DOWN;
+					mevent.key.key=SDLK_ESCAPE;
 				}
 			}
 
-			if(mevent.type==SDL_KEYDOWN) {
-				if(mevent.key.keysym.sym==SDLK_ESCAPE)
+			if(mevent.type==SDL_EVENT_KEY_DOWN) {
+				if(mevent.key.key==SDLK_ESCAPE)
 					return 0;
-				if(mevent.key.keysym.sym==SDLK_DOWN ||
-					mevent.key.keysym.sym==SDLK_s) {
+				if(mevent.key.key==SDLK_DOWN ||
+					mevent.key.key==SDLK_S) {
 					option++;
 					if(option>6)
 						option=1;
 					drawMenu(option);
 				}
-				if(mevent.key.keysym.sym==SDLK_UP ||
-					mevent.key.keysym.sym==SDLK_w) {
+				if(mevent.key.key==SDLK_UP ||
+					mevent.key.key==SDLK_W) {
 					option--;
 					if(option<1)
 						option=6;
 					drawMenu(option);
 				}
-				if(mevent.key.keysym.sym==SDLK_RETURN) {
+				if(mevent.key.key==SDLK_RETURN) {
 					switch(option) {
 						default:
 						break;
@@ -662,7 +666,7 @@ drawCredits()
 	SDL_Rect a,b;
 
 	/* erase the screen */
-	SDL_FillRect(screen,NULL,SDL_MapRGB(screen->format,0,0,0));
+	SDL_FillSurfaceRect(screen,NULL,SDL_MapSurfaceRGB(screen,0,0,0));
 
 	/* BETA */
 	a.x=77;
@@ -692,9 +696,9 @@ credits()
 	tick=SDL_GetTicks();
 	while(1) {
 		while(SDL_PollEvent(&mevent)) {
-			if (mevent.type==SDL_QUIT)
+			if (mevent.type==SDL_EVENT_QUIT)
 				return 0;
-			if(mevent.type==SDL_KEYDOWN) {
+			if(mevent.type==SDL_EVENT_KEY_DOWN) {
 				return 1;
 			}
 		}

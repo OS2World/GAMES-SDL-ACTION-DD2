@@ -26,7 +26,7 @@
 extern bool pause;
 
 /* map SDL keycode to SDL2 keyboard state index (SDL2 uses scancodes) */
-#define KDOWN(keys, k) ((keys)[SDL_GetScancodeFromKey(k)])
+#define KDOWN(keys, k) ((keys)[SDL_GetScancodeFromKey(k, NULL)])
 
 void control_player_joy(SDL_Joystick *joy, pDesc *p)
 {
@@ -35,9 +35,9 @@ void control_player_joy(SDL_Joystick *joy, pDesc *p)
 	if(pause)
 		return;
 
-	SDL_JoystickUpdate();
-	x=SDL_JoystickGetAxis(joy,0);
-	y=SDL_JoystickGetAxis(joy,1);
+	SDL_UpdateJoysticks();
+	x=SDL_GetJoystickAxis(joy,0);
+	y=SDL_GetJoystickAxis(joy,1);
 
 	if(x<-4200) {
 		p->incx=-1;
@@ -58,7 +58,7 @@ void control_player_joy(SDL_Joystick *joy, pDesc *p)
 	if(y>-4200 && y<4200)
 		p->incy=0;
 
-	but=SDL_JoystickGetButton(joy, 0);
+	but=SDL_GetJoystickButton(joy, 0);
 
 	if(but && !p->fire)
 		p->fire=1;
@@ -68,7 +68,7 @@ void control_player_joy(SDL_Joystick *joy, pDesc *p)
 
 void control_player(pDesc *p)
 {
-	const Uint8 *keys;
+	const bool *keys;
 
 	keys=SDL_GetKeyboardState(NULL);
 

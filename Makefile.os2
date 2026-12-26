@@ -1,10 +1,11 @@
-# Makefile.os2 -- ArcaOS/OS2 build with GCC + SDL2
+# Makefile.os2 -- ArcaOS/OS2 build with GCC + SDL3 (see SDL3DIR)
 
 CC = gcc
+SDL3DIR ?= ../../LIBs/LIB-SDL3
 CFLAGS = -O2 -Wall \
          -Wno-unused-result \
          -Wno-format-truncation \
-         -I/@unixroot/usr/include/SDL2 \
+         -mstackrealign -I$(SDL3DIR)/sdl3/include -I$(SDL3DIR)/addons/mixer/include \
          -D__OS2__ \
          -DPACKAGE=\"dd2\" \
          -DVERSION=\"1.0\" \
@@ -13,20 +14,24 @@ CFLAGS = -O2 -Wall \
 
 LDFLAGS = -Zhigh-mem -Zmap -Zomf
 
-LIBS = -lSDL2 -lSDL2_mixer -lm
+LIBS = $(SDL3DIR)/addons/out/sdl3mix.a $(SDL3DIR)/package/out/sdl3.a -lm
 
 SRCS = src/main.c \
        src/SDL_plus.c \
        src/control.c \
        src/engine.c \
        src/cfg.c \
-       src/menu.c
+       src/menu.c \
+       src/sdl3_mixer_compat.c
 
 OBJS = $(SRCS:.c=.o)
 
 TARGET = dd2.exe
 
-all: $(TARGET)
+all: $(TARGET) dlls
+
+dlls:
+	cp $(SDL3DIR)/sdl3.dll $(SDL3DIR)/addons/sdl3mix.dll .
 
 $(TARGET): $(OBJS) src/dd2.def
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) src/dd2.def $(LIBS)
@@ -36,6 +41,6 @@ $(TARGET): $(OBJS) src/dd2.def
 
 clean:
 	rm -f $(TARGET) dd2.map
-	find src -name '*.o' | xargs rm -f
+	rm -f $(OBJS)
 
 .PHONY: all clean

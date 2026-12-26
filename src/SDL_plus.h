@@ -21,7 +21,11 @@
 #ifndef __SDL_PLUS__
 #define __SDL_PLUS__
 
-#include <SDL.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <SDL3/SDL.h>
 #include "engine.h"
 
 SDL_Surface *loadBMP(char *file);

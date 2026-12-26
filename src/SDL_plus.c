@@ -19,6 +19,7 @@
 
 */
 #include"SDL_plus.h"
+#include "sdl3_render_compat.h"
 #include<string.h>
 
 extern SDL_Surface *screen;
@@ -34,11 +35,11 @@ loadBMP(char *file)
 	a=SDL_LoadBMP(file);
 	if(!a)
 		return NULL;
-	b=SDL_ConvertSurfaceFormat(a, SDL_PIXELFORMAT_RGB565, 0);
+	b=SDL_ConvertSurface(a, SDL_PIXELFORMAT_RGB565);
 	if(!b)
 		return NULL;
 
-	SDL_FreeSurface(a);
+	SDL_DestroySurface(a);
 	return b;
 }
 
@@ -229,57 +230,57 @@ SDLK2ascii(int sym)
 	switch(sym) {
 		default:
 		break;
-		case SDLK_a:
+		case SDLK_A:
 			return 'a';
-		case SDLK_b:
+		case SDLK_B:
 			return 'b';
-		case SDLK_c:
+		case SDLK_C:
 			return 'c';
-		case SDLK_d:
+		case SDLK_D:
 			return 'd';
-		case SDLK_e:
+		case SDLK_E:
 			return 'e';
-		case SDLK_f:
+		case SDLK_F:
 			return 'f';
-		case SDLK_g:
+		case SDLK_G:
 			return 'g';
-		case SDLK_h:
+		case SDLK_H:
 			return 'h';
-		case SDLK_i:
+		case SDLK_I:
 			return 'i';
-		case SDLK_j:
+		case SDLK_J:
 			return 'j';
-		case SDLK_k:
+		case SDLK_K:
 			return 'k';
-		case SDLK_l:
+		case SDLK_L:
 			return 'l';
-		case SDLK_m:
+		case SDLK_M:
 			return 'm';
-		case SDLK_n:
+		case SDLK_N:
 			return 'n';
-		case SDLK_o:
+		case SDLK_O:
 			return 'o';
-		case SDLK_p:
+		case SDLK_P:
 			return 'p';
-		case SDLK_q:
+		case SDLK_Q:
 			return 'q';
-		case SDLK_r:
+		case SDLK_R:
 			return 'r';
-		case SDLK_s:
+		case SDLK_S:
 			return 's';
-		case SDLK_t:
+		case SDLK_T:
 			return 't';
-		case SDLK_u:
+		case SDLK_U:
 			return 'u';
-		case SDLK_v:
+		case SDLK_V:
 			return 'v';
-		case SDLK_w:
+		case SDLK_W:
 			return 'w';
-		case SDLK_x:
+		case SDLK_X:
 			return 'x';
-		case SDLK_y:
+		case SDLK_Y:
 			return 'y';
-		case SDLK_z:
+		case SDLK_Z:
 			return 'z';
 		case SDLK_0:
 			return '0';
@@ -310,15 +311,11 @@ void DD2_Flip(void)
 {
 	SDL_UpdateTexture(screen_texture, NULL, screen->pixels, screen->pitch);
 	SDL_RenderClear(renderer);
-	SDL_RenderCopy(renderer, screen_texture, NULL, NULL);
+	SDL_RenderTexture(renderer, screen_texture, NULL, NULL);
 	SDL_RenderPresent(renderer);
 }
 
 void DD2_ToggleFullscreen(void)
 {
-	Uint32 flags = SDL_GetWindowFlags(window);
-	if (flags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_FULLSCREEN_DESKTOP))
-		SDL_SetWindowFullscreen(window, 0);
-	else
-		SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
+	SDL_SetWindowFullscreen(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN));
 }

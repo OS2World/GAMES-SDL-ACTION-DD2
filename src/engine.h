@@ -25,8 +25,12 @@
 #define DD2_DATA="./data"
 #endif
 
-#include <SDL.h>
-#include <SDL_mixer.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <SDL3/SDL.h>
+#include "sdl3_mixer_compat.h"
 
 /* player data */
 typedef struct pdesc {

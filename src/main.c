@@ -21,8 +21,14 @@
 #include<stdlib.h>
 #include<stdio.h>
 #include"main.h"
-#include"SDL.h"
-#include"SDL_mixer.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include<SDL3/SDL.h>
+#include "sdl3_mixer_compat.h"
+#include "sdl3_window_compat.h"
+#include "sdl3_render_compat.h"
 #include"menu.h"
 
 #ifdef __OS2__
@@ -144,53 +150,53 @@ gameLoop()
 	for(done=false,tick=SDL_GetTicks();!done && afterdeath<400;) {
 
 		while(SDL_PollEvent(&event)) {
-			if (event.type==SDL_QUIT)
+			if (event.type==SDL_EVENT_QUIT)
 				done=true;
 
 			/* Alt+Enter: toggle fullscreen */
-			if(event.type==SDL_KEYDOWN
-				&& event.key.keysym.sym==SDLK_RETURN
-				&& (event.key.keysym.mod & KMOD_ALT)) {
+			if(event.type==SDL_EVENT_KEY_DOWN
+				&& event.key.key==SDLK_RETURN
+				&& (event.key.mod & SDL_KMOD_ALT)) {
 				DD2_ToggleFullscreen();
 				continue;
 			}
 
 			/* Ctrl+X: exit immediately */
-			if(event.type==SDL_KEYDOWN
-				&& event.key.keysym.sym==SDLK_x
-				&& (event.key.keysym.mod & KMOD_CTRL)) {
+			if(event.type==SDL_EVENT_KEY_DOWN
+				&& event.key.key==SDLK_X
+				&& (event.key.mod & SDL_KMOD_CTRL)) {
 				exit(0);
 			}
 
 			/* joystick pause button */
 			if(player[0].joy && joy[0])
 			{
-				SDL_JoystickUpdate();
-				if(SDL_JoystickGetButton(joy[0], 1))
+				SDL_UpdateJoysticks();
+				if(SDL_GetJoystickButton(joy[0], 1))
 				{
-					event.type=SDL_KEYDOWN;
-					event.key.keysym.sym=SDLK_p;
+					event.type=SDL_EVENT_KEY_DOWN;
+					event.key.key=SDLK_P;
 				}
 			}
 			else
 				if(player[1].joy && joy[1])
 				{
-					SDL_JoystickUpdate();
-					if(SDL_JoystickGetButton(joy[1], 1))
+					SDL_UpdateJoysticks();
+					if(SDL_GetJoystickButton(joy[1], 1))
 					{
-						event.type=SDL_KEYDOWN;
-						event.key.keysym.sym=SDLK_p;
+						event.type=SDL_EVENT_KEY_DOWN;
+						event.key.key=SDLK_P;
 					}
 				}
 
-			if(event.type==SDL_KEYDOWN) {
-				if(event.key.keysym.sym==SDLK_ESCAPE) {
+			if(event.type==SDL_EVENT_KEY_DOWN) {
+				if(event.key.key==SDLK_ESCAPE) {
 					done=true;
 					continue;
 				}
 				else
 				{
-					if(event.key.keysym.sym==SDLK_p && pause_tick<SDL_GetTicks())
+					if(event.key.key==SDLK_P && pause_tick<SDL_GetTicks())
 					{
 						writeCString(gfx, screen, 98, 20, "game paused", 0);
 						DD2_Flip();
@@ -199,7 +205,7 @@ gameLoop()
 						continue;
 					}
 					else
-						if(event.key.keysym.sym==SDLK_F12)
+						if(event.key.key==SDLK_F12)
 							SDL_SaveBMP(screen,"scnshot.bmp");
 				}
 			}
@@ -377,8 +383,7 @@ main (int argc, char *argv[])
 		fprintf(stderr,"unable to read hi-scores, using defaults\n");
 
 	/* always init video and joystick first */
-	i=SDL_Init(SDL_INIT_VIDEO|SDL_INIT_JOYSTICK);
-	if(i<0) {
+	if(!SDL_Init(SDL_INIT_VIDEO|SDL_INIT_JOYSTICK)) {
 		fprintf(stderr,"Unable to init SDL: %s\n", SDL_GetError());
 		return 1;
 	}
@@ -388,7 +393,7 @@ main (int argc, char *argv[])
 	sound=0;
 	if(conf.sound!=NO_SOUND) {
 		LOG("[audio] conf.sound=%d\n", conf.sound);
-		if(SDL_InitSubSystem(SDL_INIT_AUDIO)<0) {
+		if(!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
 			LOG("[audio] SDL_InitSubSystem failed: %s\n", SDL_GetError());
 		} else {
 			static const int freqs[]={44100,22050,16000,0};
@@ -418,25 +423,18 @@ main (int argc, char *argv[])
 	/* create SDL2 window at 1024x768 minimum */
 	{
 		int winW = 1024, winH = 768;
-		window = SDL_CreateWindow(APP_NAME,
-		                          SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-		                          winW, winH,
-		                          SDL_WINDOW_RESIZABLE);
+		window = CompatCreateWindow(APP_NAME, winW, winH, conf.fullscreen, SDL_WINDOW_RESIZABLE);
 		if (!window) {
 			fprintf(stderr, "Unable to create window: %s\n", SDL_GetError());
 			return 1;
 		}
-		renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-		if (!renderer) {
-			renderer = SDL_CreateRenderer(window, -1, 0);
+		renderer = CompatCreateRenderer(window);
 			if (!renderer) {
 				fprintf(stderr, "Unable to create renderer: %s\n", SDL_GetError());
 				return 1;
 			}
-		}
-		SDL_RenderSetLogicalSize(renderer, SCREENW, SCREENH);
-		screen = SDL_CreateRGBSurface(0, SCREENW, SCREENH, 16,
-		                              0xF800, 0x07E0, 0x001F, 0);
+		SDL_SetRenderLogicalPresentation(renderer, SCREENW, SCREENH, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+		screen = SDL_CreateSurface(SCREENW, SCREENH, SDL_PIXELFORMAT_RGB565);
 		if (!screen) {
 			fprintf(stderr, "Unable to create screen surface: %s\n", SDL_GetError());
 			return 1;
@@ -449,21 +447,22 @@ main (int argc, char *argv[])
 			fprintf(stderr, "Unable to create screen texture: %s\n", SDL_GetError());
 			return 1;
 		}
-		if (conf.fullscreen)
-			SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
 	}
 
 	/* init the joystick */
 	if(SDL_WasInit(SDL_INIT_JOYSTICK) & SDL_INIT_JOYSTICK)
-		if(SDL_NumJoysticks()>=1)
 		{
-			joy[0]=SDL_JoystickOpen(0);
-			if(SDL_NumJoysticks()>1)
-				joy[1]=SDL_JoystickOpen(1);
+			int count=0;
+			SDL_JoystickID *ids=SDL_GetJoysticks(&count);
+			if(count>=1)
+				joy[0]=SDL_OpenJoystick(ids[0]);
+			if(count>1)
+				joy[1]=SDL_OpenJoystick(ids[1]);
+			SDL_free(ids);
 		}
 
 	/* hide the mouse */
-	SDL_ShowCursor(SDL_DISABLE);
+	SDL_HideCursor();
 
 	/* load console gfx */
 	sprintf(buffer,"%s/gfx.bmp",DD2_DATA);
@@ -473,7 +472,7 @@ main (int argc, char *argv[])
 		return 1;
 	}
 	/* set transparent color */
-	if(SDL_SetColorKey(gfx, SDL_TRUE, SDL_MapRGB(gfx->format, 255, 0, 255))<0) {
+	if(!SDL_SetSurfaceColorKey(gfx, true, SDL_MapSurfaceRGB(gfx, 255, 0, 255))) {
 		fprintf(stderr,"Unable to setup gfx: %s\n", SDL_GetError());
 		return 1;
 	}
@@ -484,7 +483,7 @@ main (int argc, char *argv[])
 		/* init the engine */
 		engine_init();
 
-		SDL_FillRect(screen,NULL,SDL_MapRGB(screen->format,0,0,0));
+		SDL_FillSurfaceRect(screen,NULL,SDL_MapSurfaceRGB(screen,0,0,0));
 		DD2_Flip();
 
 		if(sound && bgm) {
@@ -543,14 +542,14 @@ main (int argc, char *argv[])
 	}
 
 	/* release the joystick */
-	if(joy[0] && SDL_JoystickGetAttached(joy[0]))
-		SDL_JoystickClose(joy[0]);
-	if(joy[1] && SDL_JoystickGetAttached(joy[1]))
-		SDL_JoystickClose(joy[1]);
+	if(joy[0] && SDL_JoystickConnected(joy[0]))
+		SDL_CloseJoystick(joy[0]);
+	if(joy[1] && SDL_JoystickConnected(joy[1]))
+		SDL_CloseJoystick(joy[1]);
 
 	/* free all! */
-	SDL_FreeSurface(gfx);
-	SDL_FreeSurface(screen);
+	SDL_DestroySurface(gfx);
+	SDL_DestroySurface(screen);
 	SDL_DestroyTexture(screen_texture);
 	SDL_DestroyRenderer(renderer);
 	SDL_DestroyWindow(window);
