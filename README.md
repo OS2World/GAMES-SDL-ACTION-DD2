@@ -1,5 +1,10 @@
 # Dodgin' Diamond 2 — ArcaOS/OS2 SDL2 Port
 
+## 0.2.2b_r4 (SDL3)
+
+* **Ctrl+X** quits the game.
+* **Alt+Enter** switches between full screen and window.
+
 ## 0.2.2b Release 3 (SDL3)
 
 * This version uses SDL 3 instead of SDL 2. The DLLs it needs are in the release zip; the
